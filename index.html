@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>শেয়ার করুন এবং সুখবর পান!</title>
+  <style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    body {
+      margin: 0; padding: 20px;
+      min-height: 100vh;
+      display: flex; align-items: center; justify-content: center;
+      background: linear-gradient(135deg, #ff9a9e 0%, #fad0c4 99%, #fad0c4 100%);
+    }
+    .card {
+      background: #ffffff;
+      max-width: 420px; width: 100%;
+      padding: 30px 25px;
+      border-radius: 16px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+      text-align: center;
+    }
+    h1 { color: #d63031; font-size: 24px; margin-bottom: 10px; }
+    p { color: #444; font-size: 16px; line-height: 1.6; }
+    .ref-box {
+      background: #fff3cd; color: #856404;
+      padding: 10px; border-radius: 8px;
+      margin: 15px 0; font-size: 14px; font-weight: bold;
+      display: none;
+    }
+    input[type="text"] {
+      width: 100%; padding: 12px 15px;
+      margin: 15px 0; border: 2px solid #eee;
+      border-radius: 8px; font-size: 16px;
+      outline: none; transition: 0.3s;
+    }
+    input[type="text"]:focus { border-color: #25D366; }
+    .btn {
+      display: inline-block; width: 100%;
+      padding: 13px; margin-top: 8px;
+      border: none; border-radius: 8px;
+      font-size: 16px; font-weight: bold;
+      cursor: pointer; color: #fff;
+      transition: transform 0.2s, opacity 0.2s;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-wa { background: #25D366; }
+    .btn-copy { background: #0984e3; }
+    .status {
+      margin-top: 15px; font-size: 14px;
+      color: #00b894; font-weight: bold;
+      min-height: 20px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="card">
+    <h1>✨ সুখবর অপেক্ষা করছে! ✨</h1>
+    <p>এটি পরবর্তী জনকে শেয়ার করুন এবং ভালো সুখবর পান।</p>
+    
+    <div id="refBox" class="ref-box"></div>
+
+    <input type="text" id="userName" placeholder="আপনার নাম লিখুন (যেমন: রাহুল)" />
+
+    <button class="btn btn-wa" onclick="handleShare('whatsapp')">
+      📲 WhatsApp-এ শেয়ার করুন
+    </button>
+    <button class="btn btn-copy" onclick="handleShare('copy')">
+      🔗 লিঙ্ক কপি করে শেয়ার করুন
+    </button>
+
+    <div id="statusMsg" class="status"></div>
+  </div>
+
+  <script>
+    // এখানে আপনার Google Apps Script থেকে পাওয়া Web App URL টি বসান
+    const SCRIPT_URL = "YOUR_GOOGLE_SCRhttps://script.google.com/macros/s/AKfycbyghbZBghqce_QLtbZRxJqGsFImWbTXf0ogiwcI4P2_K_MykekmsGBAJwM0KGrdh3tT/execIPT_URL_HERE";
+
+    // URL থেকে আগের ব্যক্তির নাম (referrer) খুঁজে বের করা
+    const urlParams = new URLSearchParams(window.location.search);
+    const referrer = urlParams.get('from') || "Direct";
+
+    if (referrer !== "Direct") {
+      const refBox = document.getElementById("refBox");
+      refBox.style.display = "block";
+      refBox.innerText = `🎁 ${referrer} আপনাকে এই সুখবরের লিঙ্কটি পাঠিয়েছেন!`;
+    }
+
+    function sendToSheet(name, action) {
+      if (!SCRIPT_URL || SCRIPT_URL === "YOUR_GOOGLE_SCRIPT_URL_HERE") return;
+      
+      fetch(SCRIPT_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: name,
+          action: action,
+          referrer: referrer
+        })
+      }).catch(err => console.log("Sheet Error:", err));
+    }
+
+    function handleShare(type) {
+      const nameInput = document.getElementById("userName").value.trim();
+      const statusMsg = document.getElementById("statusMsg");
+
+      if (!nameInput) {
+        alert("দয়া করে আগে আপনার নাম লিখুন!");
+        return;
+      }
+
+      // বর্তমান ওয়েবসাইটের লিঙ্কের সাথে নিজের নাম যুক্ত করে নতুন লিঙ্ক তৈরি
+      const baseUrl = window.location.origin + window.location.pathname;
+      const personalLink = `${baseUrl}?from=${encodeURIComponent(nameInput)}`;
+      const shareText = `এটা পরবর্তী জনকে শেয়ার করুন এবং ভালো সুখবর পান! ✨\nলিঙ্কে ক্লিক করুন:\n${personalLink}`;
+
+      // Google Sheet-এ ডাটা পাঠানো
+      sendToSheet(nameInput, type === 'whatsapp' ? 'WhatsApp Share' : 'Copy Link');
+
+      if (type === 'whatsapp') {
+        const waUrl = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
+        window.open(waUrl, '_blank');
+        statusMsg.innerText = "✅ আপনার শেয়ারটি রেকর্ড করা হয়েছে!";
+      } else {
+        navigator.clipboard.writeText(shareText).then(() => {
+          statusMsg.innerText = "✅ লিঙ্ক কপি হয়েছে! এখন যেকোনো জায়গায় পেস্ট করুন।";
+        }).catch(() => {
+          prompt("এই লিঙ্কটি কপি করুন:", personalLink);
+        });
+      }
+    }
+  </script>
+
+</body>
+</html>
