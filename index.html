@@ -17,7 +17,6 @@
       align-items: center;
       justify-content: center;
       padding: 20px;
-      /* MyJio-র অফিশিয়াল রয়্যাল ব্লু ও ডিপ নেভি গ্র্যাডিয়েন্ট */
       background: linear-gradient(-45deg, #00174f, #0f3cc9, #0a2885, #1b51e5);
       background-size: 400% 400%;
       animation: gradientBG 10s ease infinite;
@@ -221,10 +220,13 @@
   <div class="toast" id="toast">লিংক কপি হয়েছে! এখন পেস্ট করে শেয়ার করুন।</div>
 
   <script>
-    // আপনার আগের Google Apps Script Web App URL নিচে বসান:
-    const SCRIPT_URL = "YOUR_GOOGLE_APPS_SCRIPT_URL_HERE";
+    // আপনার Google Apps Script Web App URL সরাসরি সেট করা আছে:
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyVuFkeToibPL60GaHyb-WG4Oi1jcN2nFFrnfaivYrW6adp_wEh_KaP2OEnA6oLbujF/exec";
 
-    // Heavy Celebration Confetti Animation (দু-দিক থেকে ও মাঝখান থেকে লাগাতার)
+    // URL থেকে রেফারার (কে শেয়ার করেছে) বের করা
+    const urlParams = new URLSearchParams(window.location.search);
+    const currentReferer = urlParams.get("ref") || "Direct";
+
     function fireHeavyConfetti() {
       const duration = 2500;
       const end = Date.now() + duration;
@@ -270,7 +272,7 @@
       const name = input.value.trim();
       if (!name) {
         input.classList.remove("input-error");
-        void input.offsetWidth; // shake অ্যানিমেশন রিস্টার্ট করার জন্য
+        void input.offsetWidth;
         input.classList.add("input-error");
         document.getElementById("errorMsg").classList.add("show");
         input.focus();
@@ -279,22 +281,26 @@
       return name;
     }
 
+    function buildShareUrl(name) {
+      const baseUrl = window.location.origin + window.location.pathname;
+      return `${baseUrl}?ref=${encodeURIComponent(name)}`;
+    }
+
     function trackShare(method, name) {
       fireHeavyConfetti();
 
-      // ব্যাকগ্রাউন্ডে Google Sheet-এ ডেটা পাঠানো
-      if (SCRIPT_URL && SCRIPT_URL !== "https://script.google.com/macros/s/AKfycbyghbZBghqce_QLtbZRxJqGsFImWbTXf0ogiwcI4P2_K_MykekmsGBAJwM0KGrdh3tT/exec") {
-        fetch(SCRIPT_URL, {
-          method: "POST",
-          mode: "no-cors",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            name: name,
-            action: method,
-            time: new Date().toISOString()
-          })
-        }).catch(() => {});
-      }
+      // ব্যাকগ্রাউন্ডে Google Sheet-এ ৪টি কলাম পাঠানো (TIME STAMP, NAME, ACTION, REFERER)
+      fetch(SCRIPT_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          time: new Date().toISOString(),
+          name: name,
+          action: method,
+          referer: currentReferer
+        })
+      }).catch(() => {});
     }
 
     function shareOnWhatsApp() {
@@ -302,8 +308,8 @@
       if (!name) return;
 
       trackShare("whatsapp_share", name);
-      const pageUrl = window.location.href;
-      const text = `— ${name} আপনার সাথে এই সুখবরটি শেয়ার করেছেন:\n\n🎉 সুখবর! ডিসেম্বরে Jio-র ফ্রি রিচার্জ/ডেটা অফার চেক করার আপডেট দেখে নিন। সময় থাকতেই নিজের নাম্বারটা চেক করুন ও অন্যদের জানান:\n${pageUrl}`;
+      const shareUrl = buildShareUrl(name);
+      const text = `— ${name} আপনার সাথে এই সুখবরটি শেয়ার করেছেন:\n\n🎉 সুখবর! ডিসেম্বরে Jio-র ফ্রি রিচার্জ/ডেটা অফার চেক করার আপডেট দেখে নিন। সময় থাকতেই নিজের নাম্বারটা চেক করুন ও অন্যদের জানান:\n${shareUrl}`;
       setTimeout(() => {
         window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank");
       }, 600);
@@ -314,7 +320,8 @@
       if (!name) return;
 
       trackShare("copy_link", name);
-      navigator.clipboard.writeText(window.location.href).then(() => {
+      const shareUrl = buildShareUrl(name);
+      navigator.clipboard.writeText(shareUrl).then(() => {
         const toast = document.getElementById("toast");
         toast.classList.add("show");
         setTimeout(() => toast.classList.remove("show"), 2500);
